@@ -1,0 +1,127 @@
+---
+title: "Data Storytelling- Victoria Road Crash Data Cleaning"
+author: "Janatul Ferdous (24552262)"
+date: "2025-05-07"
+output:
+  html_document: default
+  pdf_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Load the dataset
+```{r}
+df <- read.csv("Vic_Road_Crash_Data.csv", stringsAsFactors = FALSE)
+```
+
+# View structure to understand the dataset
+```{r}
+str(df)
+```
+
+
+# View first few rows
+```{r}
+head(df)
+```
+
+
+# Check Missing values
+```{r}
+colSums(is.na(df))
+```
+
+# Load necessary package
+```{r}
+library(lubridate)
+```
+
+#Handle date and time files for analysis
+```{r}
+# Convert to proper datetime format
+df$Date <- dmy(df$ACCIDENT_DATE)
+df$Time <- hms(df$ACCIDENT_TIME)
+df$Datetime <- as.POSIXct(paste(df$Date, df$ACCIDENT_TIME), format="%Y-%m-%d %H:%M:%S")
+
+# Extract parts
+df$Year <- year(df$Datetime)
+df$Month <- month(df$Datetime)
+df$Day <- day(df$Datetime)
+df$Hour <- hour(df$Datetime)
+
+# Time of Day category
+df$Time_of_Day <- cut(df$Hour,
+                      breaks = c(-1, 5, 11, 17, 21, 24),
+                      labels = c("Night", "Morning", "Afternoon", "Evening", "Night"),
+                      right = TRUE)
+
+```
+
+#Making all data Unique
+```{r}
+# Check number of duplicates
+sum(duplicated(df))
+
+# Remove duplicates
+df <- df[!duplicated(df), ]
+```
+
+
+#Standardizing Categorical Values
+```{r}
+# Convert to consistent title case (e.g., "local road" -> "Local Road")
+library(stringr)
+
+df$DAY_WEEK_DESC <- str_to_title(df$DAY_WEEK_DESC)
+df$ACCIDENT_TYPE_DESC <- str_to_title(df$ACCIDENT_TYPE_DESC)
+df$DCA_DESC <- str_to_title(df$DCA_DESC)
+df$ROAD_GEOMETRY_DESC <- str_to_title(df$ROAD_GEOMETRY_DESC)
+df$RMA <- str_to_title(df$RMA)
+
+# Optional: check unique values after standardization
+unique(df$RMA)
+unique(df$ROAD_GEOMETRY_DESC)
+
+```
+
+
+#Grouping RMA
+```{r}
+df$RMA_Grouped <- ifelse(df$RMA %in% c("Arterial Highway", "Arterial Other", "Freeway"), 
+                         "Arterial", 
+                         "Local")
+
+```
+
+#Grouping ROAD_GEOMETRY_DESC
+```{r}
+df$Road_Geometry_Grouped <- ifelse(df$ROAD_GEOMETRY_DESC %in% 
+                                   c("T Intersection", "Cross Intersection", "Multiple Intersection", "Y Intersection"),
+                                   "Intersection", 
+                                   "Non-Intersection")
+
+```
+
+#Renaming columns
+```{r}
+names(df)[names(df) == "ACCIDENT_NO"] <- "Accident_ID"
+names(df)[names(df) == "ACCIDENT_DATE"] <- "Date"
+names(df)[names(df) == "ACCIDENT_TIME"] <- "Time"
+names(df)[names(df) == "ACCIDENT_TYPE_DESC"] <- "Accident_Type"
+names(df)[names(df) == "DAY_WEEK_DESC"] <- "Day_of_Week"
+names(df)[names(df) == "DCA_DESC"] <- "Accident_Behavior"
+names(df)[names(df) == "LIGHT_CONDITION"] <- "Light_Condition_Code"
+names(df)[names(df) == "ROAD_GEOMETRY_DESC"] <- "Road_Geometry"
+names(df)[names(df) == "SEVERITY"] <- "Severity_Level"
+names(df)[names(df) == "SPEED_ZONE"] <- "Speed_Limit"
+
+```
+
+#Export the cleaned CSV
+```{r}
+# Export to CSV
+write.csv(df, "Cleaned_Vic_Road_Crash_Data.csv", row.names = FALSE)
+```
+
